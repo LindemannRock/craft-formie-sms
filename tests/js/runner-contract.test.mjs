@@ -28,7 +28,7 @@ function fakeCommand(root, name, body) {
 function invoke(script, root, extraEnv = {}, cwd = packageRoot) {
     return spawnSync('bash', [script], {
         cwd,
-        env: {...process.env, PATH: `${join(root, 'bin')}:${process.env.PATH}`, ...extraEnv},
+        env: {...process.env, BASH_ENV: '', PATH: `${join(root, 'bin')}:${process.env.PATH}`, ...extraEnv},
         encoding: 'utf8',
         timeout: 15000,
     });
