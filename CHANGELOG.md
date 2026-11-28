@@ -1,6 +1,6 @@
 # Changelog
 
-## [3.12.0](https://github.com/LindemannRock/craft-formie-sms/compare/v3.11.3...v3.12.0) (2026-11-28)
+## [3.12.0](https://github.com/LindemannRock/craft-formie-sms/compare/v3.11.3...v3.12.0) - 2026-11-28
 
 
 ### Fixed
