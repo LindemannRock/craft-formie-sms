@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.12.0](https://github.com/LindemannRock/craft-formie-sms/compare/v3.11.3...v3.12.0) (2026-11-28)
+
+
+### Fixed
+
+* **deps:** require SMS Manager 5.19 and Base 5.40 ([1f87842](https://github.com/LindemannRock/craft-formie-sms/commit/1f8784234672e3e4241bc9d6bdfa6621b7788358))
+
 ## [3.11.3](https://github.com/LindemannRock/craft-formie-sms/compare/v3.11.2...v3.11.3) - 2026-10-17
 
 
