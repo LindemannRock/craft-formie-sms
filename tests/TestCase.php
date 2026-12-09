@@ -175,7 +175,7 @@ abstract class TestCase extends IntegrationTestCase
         $form->title = $titleSuffix !== null ? self::MARKER . $titleSuffix : $this->nextTestMarker(self::MARKER, 'form');
         $form->handle = $this->nextTestMarker(self::MARKER . 'h', 'form');
         $form->siteId = Craft::$app->getSites()->getPrimarySite()->id;
-        $form->setSettings(['integrations' => $integrations], false);
+        $form->settings = new \verbb\formie\models\FormSettings(['integrations' => $integrations]);
 
         $this->saveTestElement($form, false);
 

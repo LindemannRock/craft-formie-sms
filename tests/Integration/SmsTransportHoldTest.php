@@ -21,8 +21,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use verbb\formie\elements\Submission;
 use verbb\formie\Formie;
 use verbb\formie\jobs\TriggerIntegration;
-use yii\queue\ExecEvent;
-use yii\queue\RetryableJobInterface;
+use verbb\formie\models\IntegrationRunContext;
+use verbb\formie\services\IntegrationRunner;
 use yii\queue\sync\Queue;
 
 /**
@@ -175,36 +175,24 @@ final class SmsTransportHoldTest extends TestCase
 
     public function testFormieJobFailureUsesQueuePolicyWithoutReplayingRecipients(): void
     {
+        $integration = $this->integration();
         $submission = $this->submission();
-        $submission->id = null;
-        $submission->formId = $this->seedFormieForm([]);
-        $this->saveTestElement($submission, false);
-        $job = new TriggerIntegration(['submissionId' => $submission->id, 'integration' => $this->integration()]);
-        self::assertNotInstanceOf(RetryableJobInterface::class, $job);
         $this->respond(['OK,smsid:synthetic-first,mobiles:1', 'error,user is inactive']);
-        $language = Craft::$app->language;
-        $locale = Craft::$app->getLocale();
-        $site = Craft::$app->getSites()->getCurrentSite();
+        $attempt = \craft\helpers\StringHelper::UUID();
+        $runner = $this->createMock(IntegrationRunner::class);
+        $runner->expects(self::once())->method('runQueuedAttempt')->with($attempt)->willReturnCallback(
+            static fn() => $integration->execute(IntegrationRunContext::forIntegration($integration, $submission)),
+        );
+        $this->swapPluginComponent('formie', 'integrationRunner', $runner);
+        $job = new TriggerIntegration(['deliveryAttemptUid' => $attempt]);
         try {
-            try {
-                // Invoke only this synthetic job directly; never run a queue worker.
-                $job->execute(new Queue());
-                self::fail('Formie must report the false integration result as a failed job.');
-            } catch (\Exception $error) {
-                self::assertCount(2, $this->smsService->calls);
-                $queue = new Queue();
-                $event = new ExecEvent(['job' => $job, 'attempt' => 1, 'error' => $error]);
-                self::assertTrue($queue->handleError($event));
-                self::assertFalse($event->retry);
-                $queue->attempts = 2;
-                self::assertFalse($queue->handleError($event));
-                self::assertTrue($event->retry, 'Custom queue retry policy can replay a submission; do not execute it.');
-                self::assertSame(2, TransportIsolation::$interceptedRequests - $this->requestStart);
-            }
-        } finally {
-            Craft::$app->language = $language;
-            Craft::$app->set('locale', $locale);
-            Craft::$app->getSites()->setCurrentSite($site);
+            $job->execute(new Queue());
+            self::fail('Formie must propagate the delivery failure to the queue.');
+        } catch (\RuntimeException $error) {
+            self::assertStringContainsString('failed', $error->getMessage());
+            self::assertFalse($job->canRetry(Craft::$app->getQueue()->attempts, $error));
+            self::assertCount(2, $this->smsService->calls);
+            self::assertSame(2, TransportIsolation::$interceptedRequests - $this->requestStart);
         }
     }
 

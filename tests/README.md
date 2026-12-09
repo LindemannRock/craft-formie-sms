@@ -8,7 +8,7 @@ Package tests extend `tests/TestCase.php` and Base's tracked Craft test lifecycl
 
 `IsolatedQueue` creates MySQL connection-local temporary shadows before plugin bootstrap: queue, SMS logs/analytics and transport guards/releases start empty; settings, providers and sender IDs start as copied rows. Tests write only those shadows. MySQL removes them when the connection closes, including after failure. Queue execution exits with code 91. Do not run queue workers for this suite.
 
-Provider/sender fixtures and Formie forms/submissions are owned by the tracked test lifecycle. Test-specific component/configuration, settings, logger and locale/site changes are restored. The hold test clears only connection-owned shadows between cases. The Formie job test directly invokes one synthetic job to observe its false-result exception, then inspects retry policy without executing a retry.
+Provider/sender fixtures and Formie forms/submissions are owned by the tracked test lifecycle. Test-specific component/configuration, settings, logger and locale/site changes are restored. The hold test clears only connection-owned shadows between cases. The Formie job test passes a synthetic attempt UID to the runner and verifies that a failed SMS result reaches the queue. It inspects the retry policy without replaying a recipient.
 
 From the development workspace:
 

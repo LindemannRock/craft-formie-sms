@@ -9,17 +9,22 @@
 namespace lindemannrock\formiesms\integrations\miscellaneous;
 
 use Craft;
-use craft\helpers\UrlHelper;
+use craft\helpers\Json;
+use craft\web\View;
 use League\HTMLToMarkdown\HtmlConverter;
 use lindemannrock\base\helpers\DateFormatHelper;
 use lindemannrock\base\helpers\PluginHelper;
 use lindemannrock\smsmanager\helpers\SmsPrivacyHelper;
 use lindemannrock\smsmanager\SmsManager;
+use verbb\formie\attributes\FormIntegrationSetting;
+use verbb\formie\base\FormInterface;
 use verbb\formie\base\Integration;
 use verbb\formie\base\Miscellaneous;
 use verbb\formie\elements\Submission;
+use verbb\formie\fields\coercion\PhoneValueCoercer;
 use verbb\formie\helpers\RichTextHelper;
-use verbb\formie\models\Phone as FormiePhone;
+use verbb\formie\helpers\Variables;
+use verbb\formie\models\IntegrationResult;
 
 /**
  * SMS Integration for Formie
@@ -44,6 +49,7 @@ class Sms extends Miscellaneous
      *
      * @since 3.10.0
      */
+    #[FormIntegrationSetting]
     public ?string $senderIdHandle = null;
 
     /**
@@ -57,6 +63,7 @@ class Sms extends Miscellaneous
      *
      * @deprecated 3.10.0
      */
+    #[FormIntegrationSetting]
     public ?int $providerId = null;
 
     /**
@@ -68,21 +75,25 @@ class Sms extends Miscellaneous
      *
      * @deprecated 3.10.0
      */
+    #[FormIntegrationSetting]
     public ?int $senderIdId = null;
 
     /**
      * @var string|null The recipient phone number(s)
      */
+    #[FormIntegrationSetting]
     public ?string $recipients = null;
 
     /**
      * @var string|null The message content
      */
+    #[FormIntegrationSetting]
     public ?string $message = null;
 
     /**
      * @var string The language filter (site language code or 'any')
      */
+    #[FormIntegrationSetting]
     public string $language = 'any';
 
     /**
@@ -120,14 +131,6 @@ class Sms extends Miscellaneous
     /**
      * @inheritdoc
      */
-    public function getCpEditUrl(): string
-    {
-        return UrlHelper::cpUrl('formie/settings/miscellaneous/edit/' . $this->id);
-    }
-
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return Craft::$app->getView()->renderTemplate('formie-sms/integrations/miscellaneous/sms/_plugin-settings', [
@@ -138,27 +141,21 @@ class Sms extends Miscellaneous
     /**
      * @inheritdoc
      */
-    public function getFormSettingsHtml($form): string
+    protected function defineFormSettingsSchema(FormInterface $form): array
     {
-        $senderIdOptions = $this->buildSenderIdOptions();
-        $languages = $this->getLanguageOptions();
+        $options = $this->buildSenderIdOptions();
+        $schema = Craft::$app->getView()->renderTemplate('formie-sms/integrations/miscellaneous/sms/_form-settings', [
+            'senderIdOptions' => $options,
+            'senderHoldNotices' => $this->buildSenderHoldNotices($options),
+            'languages' => $this->getLanguageOptions(),
+            'variableConfig' => [
+                'usage' => 'text',
+                'groups' => [Variables::STATIC_FIELDS, Variables::STATIC_FORM, Variables::STATIC_GENERAL, Variables::STATIC_SITE],
+            ],
+            'initialSenderIdHandle' => $this->resolveInitialSenderIdHandle($form->getSettings()->integrations[$this->handle] ?? []),
+        ], View::TEMPLATE_MODE_CP);
 
-        // Resolve the sender dropdown's initial value from whatever shape
-        // the form's saved integration block is in. New (3.10+) saves carry
-        // the `senderIdHandle` string; pre-3.10 saves carry the int
-        // `senderIdId` which we look up here just for the dropdown's
-        // initial selection (compat shim runs at render time only).
-        $savedIntegration = $form->settings->integrations[$this->handle] ?? [];
-        $initialSenderIdHandle = $this->resolveInitialSenderIdHandle($savedIntegration);
-
-        return Craft::$app->getView()->renderTemplate('formie-sms/integrations/miscellaneous/sms/_form-settings', [
-            'integration' => $this,
-            'form' => $form,
-            'senderIdOptions' => $senderIdOptions,
-            'senderHoldNotices' => $this->buildSenderHoldNotices($senderIdOptions),
-            'languages' => $languages,
-            'initialSenderIdHandle' => $initialSenderIdHandle,
-        ]);
+        return array_merge(parent::defineFormSettingsSchema($form), Json::decode($schema));
     }
 
     /**
@@ -173,7 +170,8 @@ class Sms extends Miscellaneous
         }
         $plugin = SmsManager::$plugin;
         $transport = $plugin->has('transport') ? $plugin->get('transport') : null;
-        foreach ($options as $option) {
+        $groups = array_map(static fn(array $option): array => $option['options'] ?? [$option], $options);
+        foreach (array_merge(...$groups) as $option) {
             if (!array_key_exists('value', $option)) {
                 continue;
             }
@@ -254,24 +252,9 @@ class Sms extends Miscellaneous
     }
 
     /**
-     * Build the optgroup-structured options array for the Sender ID
-     * dropdown. Format matches Craft's `forms.selectField` macro:
+     * Group enabled senders by provider for the Formie builder.
      *
-     *   [
-     *       ['label' => 'Use SMS Manager default (currently: …)', 'value' => ''],
-     *       ['optgroup' => 'MPP-SMS'],
-     *       ['label' => 'A. Alghanim', 'value' => 'alghanim'],
-     *       …
-     *       ['optgroup' => 'Test Config Provider'],
-     *       ['label' => 'Test Config Sender Dev', 'value' => 'test-config-sender'],
-     *   ]
-     *
-     * Provider grouping makes the routing relationship visible without
-     * needing a separate provider dropdown — picking any sender shows
-     * which provider it dispatches through, and "Use SMS Manager default"
-     * lives at the top outside any group as a runtime reference.
-     *
-     * @return array<int, array{label?: string, value?: string, optgroup?: string}>
+     * @return list<array{label: string, value: string}|array{group: string, options: list<array{label: string, value: string}>}>
      */
     private function buildSenderIdOptions(): array
     {
@@ -322,7 +305,7 @@ class Sms extends Miscellaneous
                 continue;
             }
 
-            $options[] = ['optgroup' => (string) $provider->name];
+            $senderOptions = [];
             foreach ($providerSenders as $sender) {
                 $label = (string) $sender->name;
                 if ($sender->isDev) {
@@ -331,11 +314,12 @@ class Sms extends Miscellaneous
                     // identifiable at a glance.
                     $label .= ' ' . Craft::t('formie-sms', '[Dev]');
                 }
-                $options[] = [
+                $senderOptions[] = [
                     'value' => (string) $sender->handle,
                     'label' => $label,
                 ];
             }
+            $options[] = ['group' => (string) $provider->name, 'options' => $senderOptions];
         }
 
         return $options;
@@ -373,12 +357,14 @@ class Sms extends Miscellaneous
     /**
      * @inheritdoc
      */
-    public function sendPayload(Submission $submission): bool
+    protected function executePayload(Submission $submission): IntegrationResult
     {
+        $this->beginPayloadDelivery($submission);
+
         // Check if SMS Manager is installed
         if (!$this->isSmsManagerInstalled()) {
             Integration::error($this, Craft::t('formie-sms', 'SMS Manager plugin is not installed.'));
-            return false;
+            return $this->resultForPayload(false);
         }
 
         // Get the submission's site language
@@ -390,7 +376,7 @@ class Sms extends Miscellaneous
                 "Skipping SMS as form submission was from a different language: '{$originLanguage}' (expected: '{$this->language}')",
                 __METHOD__
             );
-            return true; // Return true as this is expected behavior, not an error
+            return IntegrationResult::skipped('language_filter');
         }
 
         // Render the full recipients template first (RichTextHelper handles
@@ -417,7 +403,7 @@ class Sms extends Miscellaneous
             // country-code enabled, which our strict E.164 regex rejects.
             // `toPhoneString()` re-parses and re-formats as E.164 (no spaces).
             // No-op for already-clean inputs like `97255330` or `+96597255330`.
-            $token = FormiePhone::toPhoneString($token);
+            $token = PhoneValueCoercer::toPhoneString($token);
             if (!preg_match('/^\+?[0-9]{6,15}$/', $token)) {
                 Craft::warning('Skipping invalid SMS recipient (reference: ' . SmsPrivacyHelper::recipientReference($token) . ')', __METHOD__);
                 continue;
@@ -427,7 +413,7 @@ class Sms extends Miscellaneous
 
         if ($recipients === []) {
             Integration::error($this, Craft::t('formie-sms', 'No valid recipients after rendering — SMS not sent. Check the integration\'s "Recipients" template and the submission data.'));
-            return false;
+            return $this->resultForPayload(false);
         }
 
         // Resolve which sender ID handle this integration should use. Handle
@@ -438,7 +424,7 @@ class Sms extends Miscellaneous
 
         if ($senderIdHandle === null) {
             Integration::error($this, Craft::t('formie-sms', 'No sender ID configured for this integration. Edit the integration settings and pick a sender, or pick "Use SMS Manager default" after configuring one in SMS Manager.'));
-            return false;
+            return $this->resultForPayload(false);
         }
 
         // Parse message
@@ -484,7 +470,7 @@ class Sms extends Miscellaneous
             }
         }
 
-        return $allSent;
+        return $this->resultForPayload($allSent);
     }
 
     /**
@@ -543,53 +529,10 @@ class Sms extends Miscellaneous
      */
     protected function renderMessage(string $template, Submission $submission): string
     {
-        // First, handle phone field subproperties that RichTextHelper doesn't support
-        // Phone fields don't extend SubField, so {field:phone.countryCode} etc. don't work
-        $template = $this->parsePhoneFieldVariables($template, $submission);
-
         $html = RichTextHelper::getHtmlContent($template, $submission);
         $converter = new HtmlConverter(['strip_tags' => true]);
 
         return $converter->convert($html);
-    }
-
-    /**
-     * Parse phone field variables that RichTextHelper doesn't handle
-     * Converts {field:phone.countryCode}, {field:phone.number} etc. to actual values
-     */
-    private function parsePhoneFieldVariables(string $template, Submission $submission): string
-    {
-        // Match phone field variable patterns in the rich text JSON
-        // Pattern: "value":"{field.HANDLE.PROPERTY}" or "{field:HANDLE.PROPERTY}"
-        // Different Formie versions use different separators (dot vs colon)
-        return preg_replace_callback(
-            '/\{field[.:]([^.}]+)\.(countryCode|number|country|countryName)\}/',
-            function($matches) use ($submission) {
-                $fieldHandle = $matches[1];
-                $property = $matches[2];
-
-                // Get the field value from submission
-                $value = $submission->getFieldValue($fieldHandle);
-
-                if ($value === null) {
-                    Craft::warning("Phone field '{$fieldHandle}' not found in submission", __METHOD__);
-                    return '';
-                }
-
-                // PhoneModel has these properties
-                if (is_object($value)) {
-                    return match ($property) {
-                        'countryCode' => $value->countryCode ?? '',
-                        'number' => $value->number ?? '',
-                        'country' => $value->country ?? '',
-                        'countryName' => $value->countryName ?? '',
-                    };
-                }
-
-                return '';
-            },
-            $template
-        );
     }
 
     /**

@@ -24,8 +24,8 @@ See SMS Manager's own docs for [providers](https://github.com/LindemannRock/craf
 
 In the Control Panel — no code:
 
-1. Go to **Formie → Settings → Integrations** and click **New Integration**.
-2. Under **Miscellaneous**, choose the SMS Manager integration. It's labelled with your SMS Manager plugin name and described as "Send SMS notifications via SMS Manager on form submission."
+1. Go to **Formie → Integrations → Miscellaneous** and click **New Integration**.
+2. Choose the SMS Manager integration. It's labelled with your SMS Manager plugin name and described as "Send SMS notifications via SMS Manager on form submission."
 
    ![Choosing the SMS integration under Miscellaneous](../images/sms-notifications-new-integration.webp)
 

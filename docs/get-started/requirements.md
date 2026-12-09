@@ -13,7 +13,7 @@ Composer pulls these packages automatically. Craft plugin dependencies also need
 
 | Package | Version | Purpose |
 |---------|---------|---------|
-| [verbb/formie](https://verbb.io/craft-plugins/formie) | 3.0+ | The forms plugin Formie SMS attaches to — required, install in CP |
+| [verbb/formie](https://verbb.io/craft-plugins/formie) | 4.1+ | The forms plugin Formie SMS attaches to — required, install in CP |
 | [lindemannrock/craft-sms-manager](https://github.com/LindemannRock/craft-sms-manager) | 5.19.0+ | Sends the messages and stores providers, sender IDs, logs, and analytics — required, install in CP |
 | [lindemannrock/craft-plugin-base](https://github.com/LindemannRock/craft-plugin-base) | 5.40+ | Shared base plugin utilities (helpers, traits, layouts) |
 

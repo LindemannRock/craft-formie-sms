@@ -19,7 +19,10 @@ use lindemannrock\smsmanager\helpers\SmsPrivacyHelper;
 use lindemannrock\smsmanager\services\SmsService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use verbb\formie\elements\Submission;
+use verbb\formie\enums\IntegrationStatus;
 use verbb\formie\errors\IntegrationException;
+use verbb\formie\models\FormIntegration;
+use verbb\formie\models\IntegrationRunContext;
 
 /**
  * Coverage for {@see Sms::sendPayload()}'s post-render recipient parsing.
@@ -239,11 +242,33 @@ final class SmsRecipientParsingTest extends TestCase
         yield 'uncertain admission' => ['transport-uncertain', 'transport'];
     }
 
+    public function testSavedFormBindingRetainsSmsSettingsAndLegacySenderIds(): void
+    {
+        $settings = [
+            'enabled' => true,
+            'senderIdHandle' => 'dev',
+            'senderIdId' => 15,
+            'providerId' => 9,
+            'recipients' => '{field:phone}',
+            'message' => 'Hello {field:name}',
+            'language' => 'ar',
+        ];
+        $binding = FormIntegration::fromSettings(new Sms(), $settings);
+        $runtime = $binding->createRuntime();
+        self::assertInstanceOf(Sms::class, $runtime);
+        self::assertEquals($settings, array_intersect_key($binding->toSettings(), $settings));
+        self::assertSame($settings['senderIdHandle'], $runtime->senderIdHandle);
+        self::assertSame($settings['senderIdId'], $runtime->senderIdId);
+        self::assertSame($settings['language'], $runtime->language);
+    }
+
     public function testLanguageMismatchSkipsDispatchSuccessfully(): void
     {
         $sms = $this->makeSms('+12025550121');
         $sms->language = 'synthetic-unmatched-language';
-        self::assertTrue($sms->sendPayload($this->makeSubmission()));
+        $result = $sms->execute(IntegrationRunContext::forIntegration($sms, $this->makeSubmission()));
+        self::assertSame(IntegrationStatus::Skipped, $result->status);
+        self::assertSame('language_filter', $result->code);
         self::assertSame([], $this->stubSms->sentCalls);
     }
 

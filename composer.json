@@ -31,7 +31,7 @@
 	"require": {
 		"php": "^8.2",
 		"craftcms/cms": "^5.12.3",
-		"verbb/formie": "^3.0.0",
+		"verbb/formie": "^4.1.0",
 		"lindemannrock/craft-plugin-base": "^5.40",
 		"lindemannrock/craft-sms-manager": "^5.19.0"
 	},
@@ -80,6 +80,10 @@
 		}
 	},
 	"extra": {
+		"branch-alias": {
+			"dev-main": "4.x-dev",
+			"dev-formie-3": "3.x-dev"
+		},
 		"name": "Formie SMS",
 		"handle": "formie-sms",
 		"developer": "LindemannRock",

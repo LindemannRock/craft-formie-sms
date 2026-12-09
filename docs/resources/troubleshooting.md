@@ -8,7 +8,7 @@ Craft and Formie error logs show a keyed recipient reference for invalid or fail
 
 1. **Both plugins installed and enabled?** Formie SMS needs [Formie](https://verbb.io/craft-plugins/formie) *and* [SMS Manager](https://github.com/LindemannRock/craft-sms-manager) installed and enabled under **Settings → Plugins**.
 2. **Clear caches.** `php craft clear-caches/all` (or `ddev craft clear-caches/all`).
-3. Look under **Formie → Settings → Integrations → New Integration → Miscellaneous** — it's listed with your SMS Manager plugin name.
+3. Look under **Formie → Integrations → Miscellaneous → New Integration** — it's listed with your SMS Manager plugin name.
 
 ## No senders in the Sender ID dropdown
 

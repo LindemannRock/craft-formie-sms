@@ -1,139 +1,25 @@
-{% import '_includes/forms' as forms %}
-
-{% set handle = integration.handle %}
-{% set formSettings = integration.getFormSettings().getSettings() %}
-
-{# `senderIdHandle` is the new (3.10+) authoritative field — empty string is
-   the "Use SMS Manager default" sentinel; non-empty is a specific handle.
-   `initialSenderIdHandle` is pre-resolved by PHP so legacy forms (storing
-   only `senderIdId` int) still pre-select the correct dropdown option. #}
-{% set language = form.settings.integrations[handle].language ?? 'any' %}
-
-{% set settingsValues = {
-    senderIdHandle: initialSenderIdHandle,
-    recipients: form.settings.integrations[handle].recipients ?? '',
-    message: form.settings.integrations[handle].message ?? '',
-    language: language,
-}|json_encode %}
-
-<integration-form-settings
-    :form-settings="{{ formSettings|json_encode }}"
-    :values="{{ settingsValues }}"
-    handle="{{ handle }}"
->
-    <template v-slot="{ get, isEmpty, input, settings, sourceId, loading, refresh, error, errorMessage, getSourceFields, model }">
-
-        {# Sender ID — single dropdown with provider grouping via <optgroup>.
-           First option (when SMS Manager has a default configured) is the
-           "Use SMS Manager default" sentinel (empty value). Specific senders
-           follow, grouped by their provider. Picking a sender from any
-           provider works because dispatch derives the provider from the
-           sender's `providerHandle` automatically. #}
-        {{ forms.selectField({
-            label: 'Sender ID'|t('formie-sms'),
-            instructions: 'Senders are grouped by their provider. Pick "Use SMS Manager default" to follow whatever is configured plugin-wide; pick a specific sender to pin this form to that sender regardless of future default changes.'|t('formie-sms'),
-            name: 'senderIdHandle',
-            id: 'senderIdHandle',
-            value: initialSenderIdHandle,
-            options: senderIdOptions,
-            inputAttributes: {'v-model': 'model.senderIdHandle'},
-        }) }}
-
-        <ul class="errors" v-cloak v-if="!isEmpty(get(form, 'settings.integrations.{{ handle }}.errors.senderIdHandle'))">
-            <li :key="index" v-for="(error, index) in get(form, 'settings.integrations.{{ handle }}.errors.senderIdHandle')">
-                ${ error }
-            </li>
-        </ul>
-
-        {% for senderHandle, notice in senderHoldNotices %}
-            <div v-cloak v-if="model.senderIdHandle === {{ senderHandle|json_encode }}">
-                {% set noticeMessage %}
-                    {% set managerLink = '<a href="' ~ cpUrl('sms-manager/providers')|e('html_attr') ~ '">' ~ 'SMS Manager'|t('formie-sms')|e ~ '</a>' %}
-                    <p>{{ notice.message|e|replace({'SMS Manager': managerLink})|raw }}</p>
-                    {% if notice.blocked %}
-                        <p>{{ 'Affected submissions will not send automatically later. Reload this page to refresh the status.'|t('formie-sms') }}</p>
-                    {% endif %}
-                {% endset %}
-                {% include 'lindemannrock-base/_components/info-box' with {
-                    message: noticeMessage,
-                    type: notice.blocked ? 'warning' : 'info',
-                    margin: 'bottom',
-                } only %}
-            </div>
-        {% endfor %}
-
-        {# Recipients #}
-        <form-kit
-            :buttons="['variableTag']"
-            :required="true"
-            help="{{ 'Use a comma-separated list for multiple recipients. Prefer the {phone} variable over {phoneNumber} — it produces a full international (E.164) number that works with all SMS providers.'|t('formie-sms', {phone: '{field:phone}', phoneNumber: '{field:phone.number}'}) }}"
-            label="{{ 'Recipient(s)'|t('formie-sms') }}"
-            rows="1"
-            type="richText"
-            v-model="model.recipients"
-            variables="plainTextVariables"
-        ></form-kit>
-
-        <input type="hidden" name="recipients" :value="model.recipients" />
-
-        <ul class="errors" v-cloak v-if="!isEmpty(get(form, 'settings.integrations.{{ handle }}.errors.recipients'))">
-            <li :key="index" v-for="(error, index) in get(form, 'settings.integrations.{{ handle }}.errors.recipients')">
-                ${ error }
-            </li>
-        </ul>
-
-        {# Message #}
-        <form-kit
-            :buttons="['variableTag', 'align-left', 'align-right', 'undo', 'redo']"
-            :required="true"
-            help="{{ 'The SMS message content. Use form field variables to personalize.'|t('formie-sms') }}"
-            label="{{ 'Message'|t('formie-sms') }}"
-            type="richText"
-            v-model="model.message"
-            variables="plainTextVariables"
-        ></form-kit>
-
-        <input type="hidden" name="message" :value="model.message" />
-
-        <ul class="errors" v-cloak v-if="!isEmpty(get(form, 'settings.integrations.{{ handle }}.errors.message'))">
-            <li :key="index" v-for="(error, index) in get(form, 'settings.integrations.{{ handle }}.errors.message')">
-                ${ error }
-            </li>
-        </ul>
-
-        {# Language Filter #}
-        {{ forms.selectField({
-            label: 'Language Filter'|t('formie-sms'),
-            instructions: 'Only send SMS when the form is submitted from a specific language site.'|t('formie-sms'),
-            name: 'language',
-            id: 'language',
-            value: language,
-            required: true,
-            options: languages,
-        }) }}
-
-    </template>
-</integration-form-settings>
-
-{% set languageDropdown = 'language'|namespaceInputName %}
-{% set messageInput = 'message'|namespaceInputName %}
-
-{% js %}
-$(function() {
-    // RTL direction for the Message rich-text editor when the language
-    // filter is Arabic. (The sender dropdown no longer needs JS — Craft's
-    // native optgroup rendering handles the provider grouping.)
-    function checkDirection() {
-        var language = $("[name='{{ languageDropdown }}']").val();
-        var $richText = $("[name='{{ messageInput }}']").closest("div").find(".fui-rich-text");
-        if (language === 'ar') {
-            $richText.css({"direction": "rtl"});
-        } else {
-            $richText.css({"direction": "ltr"});
-        }
-    }
-
-    $("[name='{{ languageDropdown }}']").on('change', checkDirection);
-    checkDirection();
-});
-{% endjs %}
+{% set schema = [{
+    '$field': 'select', name: 'senderIdHandle', label: 'Sender ID'|t('formie-sms'),
+    instructions: 'Senders are grouped by their provider. Pick "Use SMS Manager default" to follow whatever is configured plugin-wide; pick a specific sender to pin this form to that sender regardless of future default changes.'|t('formie-sms'), options: senderIdOptions, value: initialSenderIdHandle,
+}] %}
+{% for senderHandle, notice in senderHoldNotices %}
+    {% set parts = notice.message|split('SMS Manager', 2) %}
+    {% set link = {'$el': 'a', attrs: {href: cpUrl('sms-manager/providers')}, children: 'SMS Manager'|t('formie-sms')} %}
+    {% set schema = schema|merge([{
+        '$el': 'div', 'if': 'senderIdHandle == ' ~ ((senderHandle ~ '')|json_encode),
+        attrs: {class: 'readable'},
+        children: [
+            {'$el': 'p', children: parts|length == 2 ? [parts[0], link, parts[1]] : [notice.message]},
+        ]|merge(notice.blocked ? [{'$el': 'p', children: 'Affected submissions will not send automatically later. Reload this page to refresh the status.'|t('formie-sms')}] : []),
+    }]) %}
+{% endfor %}
+{% set message = {
+    '$field': 'richText', name: 'message', variableConfig: variableConfig, label: 'Message'|t('formie-sms'),
+    instructions: 'The SMS message content. Use form field variables to personalize.'|t('formie-sms'), required: true, buttons: ['variableTag', 'align-left', 'align-right', 'undo', 'redo'],
+} %}
+{{ schema|merge([
+    {'$field': 'richText', name: 'recipients', variableConfig: variableConfig, label: 'Recipient(s)'|t('formie-sms'), instructions: 'Use a comma-separated list for multiple recipients. Prefer the {phone} variable over {phoneNumber} — it produces a full international (E.164) number that works with all SMS providers.'|t('formie-sms', {phone: '{field:phone}', phoneNumber: '{field:phone.number}'}), required: true, rows: 1, buttons: ['variableTag']},
+    {'$el': 'div', attrs: {dir: 'rtl'}, 'if': 'language == "ar"', children: [message]},
+    {'$el': 'div', attrs: {dir: 'ltr'}, 'if': 'language != "ar"', children: [message]},
+    {'$field': 'select', name: 'language', label: 'Language Filter'|t('formie-sms'), instructions: 'Only send SMS when the form is submitted from a specific language site.'|t('formie-sms'), required: true, options: languages},
+])|json_encode|raw }}

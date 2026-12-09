@@ -5,8 +5,6 @@
 
 namespace lindemannrock\formiesms\tests\Integration;
 
-use Craft;
-use craft\web\View;
 use lindemannrock\base\helpers\DateFormatHelper;
 use lindemannrock\formiesms\integrations\miscellaneous\Sms;
 use lindemannrock\formiesms\tests\Support\StatusProvider;
@@ -116,28 +114,19 @@ final class SmsSenderHoldNoticeTest extends TestCase
     {
         $this->transport->result['holds'] = [$this->hold('transport', null)];
         $form = new Form();
-        $form->setSettings(['integrations' => ['synthetic' => ['senderIdHandle' => 'synthetic']]], false);
-        $view = Craft::$app->getView();
-        $mode = $view->getTemplateMode();
-        try {
-            $view->setTemplateMode(View::TEMPLATE_MODE_CP);
-            $html = (new Sms(['handle' => 'synthetic']))->getFormSettingsHtml($form);
-        } finally {
-            $view->setTemplateMode($mode);
-        }
-        self::assertStringContainsString('Affected submissions will not send automatically later.', strip_tags($html));
-        self::assertStringNotContainsString('private-canary', $html);
-        self::assertStringNotContainsString('private-token', $html);
-        $document = new \DOMDocument();
-        @$document->loadHTML($html);
-        $links = (new \DOMXPath($document))->query('//a[contains(@href, "sms-manager/providers")]');
-        self::assertGreaterThan(0, $links->length);
-        foreach ($links as $link) {
-            self::assertInstanceOf(\DOMElement::class, $link);
-            self::assertSame('SMS Manager', $link->textContent);
-            self::assertSame('', $link->getAttribute('target'));
-            self::assertStringContainsString('SMS sending is paused until this hold is released in SMS Manager.', $link->parentNode->textContent);
-        }
+        $form->settings = new \verbb\formie\models\FormSettings(['integrations' => ['synthetic' => ['senderIdHandle' => 'synthetic']]]);
+        $schema = (new Sms(['handle' => 'synthetic']))->getFormSettingsSchema($form);
+        $notice = array_values(array_filter($schema, static fn(array $node): bool => ($node['if'] ?? '') === 'senderIdHandle == "synthetic"'))[0];
+        $parts = $notice['children'];
+        [$prefix, $link, $suffix] = $parts[0]['children'];
+        self::assertSame('SMS sending is paused until this hold is released in SMS Manager.', $prefix . $link['children'][0] . $suffix);
+        self::assertSame('a', $link['$el']);
+        self::assertSame('SMS Manager', $link['children'][0]);
+        self::assertStringContainsString('sms-manager/providers', $link['attrs']['href']);
+        self::assertArrayNotHasKey('target', $link['attrs']);
+        self::assertStringContainsString('Affected submissions will not send automatically later.', $parts[1]['children'][0]);
+        self::assertStringNotContainsString('private-canary', json_encode($schema));
+        self::assertStringNotContainsString('private-token', json_encode($schema));
     }
 
     private function notices(): array

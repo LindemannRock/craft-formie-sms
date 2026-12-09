@@ -4,7 +4,7 @@
 
 [![Latest Version](https://img.shields.io/packagist/v/lindemannrock/craft-formie-sms.svg)](https://packagist.org/packages/lindemannrock/craft-formie-sms)
 [![Craft CMS](https://img.shields.io/badge/Craft%20CMS-5.12.3%2B-orange.svg)](https://craftcms.com/)
-[![Formie](https://img.shields.io/badge/Formie-3.0+-purple.svg)](https://verbb.io/craft-plugins/formie)
+[![Formie](https://img.shields.io/badge/Formie-4.1+-purple.svg)](https://verbb.io/craft-plugins/formie)
 [![SMS Manager](https://img.shields.io/badge/SMS%20Manager-5.19.0%2B-green.svg)](https://github.com/LindemannRock/craft-sms-manager)
 [![PHP](https://img.shields.io/badge/PHP-8.2+-blue.svg)](https://php.net/)
 [![License](https://img.shields.io/packagist/l/lindemannrock/craft-formie-sms.svg)](LICENSE.md)
@@ -30,7 +30,7 @@ This plugin is in active development and not yet available on the Craft Plugin S
 
 - Craft CMS 5.12.3 or greater
 - PHP 8.2 or greater
-- [Formie](https://verbb.io/craft-plugins/formie) 3.0 or greater
+- [Formie](https://verbb.io/craft-plugins/formie) 4.1 or greater
 - [SMS Manager](https://github.com/LindemannRock/craft-sms-manager) 5.19.0 or greater
 - [Base](https://github.com/LindemannRock/craft-plugin-base) 5.40 or greater
 

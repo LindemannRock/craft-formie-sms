@@ -17,8 +17,8 @@ If you can send a message from **SMS Manager → Settings → Test SMS**, you're
 
 ## 2. Create the SMS integration in Formie
 
-1. Go to **Formie → Settings → Integrations** and click **New Integration**.
-2. Under **Miscellaneous**, choose the SMS Manager integration (it shows your SMS Manager plugin name).
+1. Go to **Formie → Integrations → Miscellaneous** and click **New Integration**.
+2. Choose the SMS Manager integration (it shows your SMS Manager plugin name).
 3. Give it a **Name** (e.g. "SMS Notifications"), then save.
 
 ## 3. Turn it on for a form
