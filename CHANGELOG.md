@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.0.0](https://github.com/LindemannRock/craft-formie-sms/compare/v3.12.0...v4.0.0) - 2026-12-09
+
+
+### Added
+
+* **integrations:** support Formie 4 SMS delivery ([d19f729](https://github.com/LindemannRock/craft-formie-sms/commit/d19f7294110e9184290209eda3572db5cf5449da))
+
+
+### Fixed
+
+* **i18n:** translate sender and recipient settings ([4b819f8](https://github.com/LindemannRock/craft-formie-sms/commit/4b819f8ce3fba229696214fe5cf7d1f2be81eb49))
+
 ## [3.12.0](https://github.com/LindemannRock/craft-formie-sms/compare/v3.11.3...v3.12.0) - 2026-11-28
 
 
