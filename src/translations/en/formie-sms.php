@@ -14,6 +14,7 @@ return [
     'Open Formie SMS' => 'Open Formie SMS',
 
     // Controller messages
+    'No sender ID configured for this integration. Edit the integration settings and pick a sender, or pick "Use SMS Manager default" after configuring one in SMS Manager.' => 'No sender ID configured for this integration. Edit the integration settings and pick a sender, or pick "Use SMS Manager default" after configuring one in SMS Manager.',
     'SMS Manager has blocked sending for this account or transport. Remaining recipients were not processed. Check SMS Manager before retrying.' => 'SMS Manager has blocked sending for this account or transport. Remaining recipients were not processed. Check SMS Manager before retrying.',
     'Failed to send SMS to {recipient}' => 'Failed to send SMS to {recipient}',
     'No valid recipients after rendering — SMS not sent. Check the integration\'s "Recipients" template and the submission data.' => 'No valid recipients after rendering — SMS not sent. Check the integration\'s "Recipients" template and the submission data.',
@@ -32,6 +33,10 @@ return [
     'This integration uses SMS Manager to send SMS messages. Configure providers and sender IDs in the {link} settings.' => 'This integration uses SMS Manager to send SMS messages. Configure providers and sender IDs in the {link} settings.',
 
     // Integration: Form settings
+    '[Dev]' => '[Dev]',
+    'Use SMS Manager default (currently: {sender})' => 'Use SMS Manager default (currently: {sender})',
+    'Senders are grouped by their provider. Pick "Use SMS Manager default" to follow whatever is configured plugin-wide; pick a specific sender to pin this form to that sender regardless of future default changes.' => 'Senders are grouped by their provider. Pick "Use SMS Manager default" to follow whatever is configured plugin-wide; pick a specific sender to pin this form to that sender regardless of future default changes.',
+    'Use a comma-separated list for multiple recipients. Prefer the {phone} variable over {phoneNumber} — it produces a full international (E.164) number that works with all SMS providers.' => 'Use a comma-separated list for multiple recipients. Prefer the {phone} variable over {phoneNumber} — it produces a full international (E.164) number that works with all SMS providers.',
     'SMS Manager has paused sending until {time}.' => 'SMS Manager has paused sending until {time}.',
     'SMS sending is paused until this hold is released in SMS Manager.' => 'SMS sending is paused until this hold is released in SMS Manager.',
     'Hold status is unavailable here. Check SMS Manager.' => 'Hold status is unavailable here. Check SMS Manager.',

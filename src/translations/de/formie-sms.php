@@ -14,6 +14,7 @@ return [
     'Open Formie SMS' => 'Formie SMS öffnen',
 
     // Controller messages
+    'No sender ID configured for this integration. Edit the integration settings and pick a sender, or pick "Use SMS Manager default" after configuring one in SMS Manager.' => 'Für diese Integration ist keine Absender-ID konfiguriert. Wählen Sie in den Integrationseinstellungen einen Absender aus oder richten Sie in SMS Manager einen Standardabsender ein und wählen Sie dann „Standard-Sender von SMS Manager verwenden“.',
     'SMS Manager has blocked sending for this account or transport. Remaining recipients were not processed. Check SMS Manager before retrying.' => 'SMS Manager hat den Versand für dieses Konto oder diesen Transport gesperrt. Die übrigen Empfänger wurden nicht verarbeitet. Überprüfen Sie SMS Manager vor einem erneuten Versuch.',
     'Failed to send SMS to {recipient}' => 'SMS-Versand an {recipient} fehlgeschlagen',
     'No valid recipients after rendering — SMS not sent. Check the integration\'s "Recipients" template and the submission data.' => 'Nach dem Rendern keine gültigen Empfänger gefunden — SMS wurde nicht gesendet. Überprüfen Sie die „Empfänger"-Vorlage der Integration und die Übermittlungsdaten.',
@@ -32,6 +33,10 @@ return [
     'This integration uses SMS Manager to send SMS messages. Configure providers and sender IDs in the {link} settings.' => 'Diese Integration verwendet SMS Manager zum Versand von SMS-Nachrichten. Konfigurieren Sie Anbieter und Absender-IDs in den {link}-Einstellungen.',
 
     // Integration: Form settings
+    '[Dev]' => '[Dev]',
+    'Use SMS Manager default (currently: {sender})' => 'Standard-Sender von SMS Manager verwenden (aktuell: {sender})',
+    'Senders are grouped by their provider. Pick "Use SMS Manager default" to follow whatever is configured plugin-wide; pick a specific sender to pin this form to that sender regardless of future default changes.' => 'Die Absender sind nach Anbieter gruppiert. Wählen Sie „Standard-Sender von SMS Manager verwenden“, um die Einstellung des Plugins zu übernehmen. Wählen Sie einen bestimmten Absender, wenn dieses Formular ihn auch bei einer späteren Änderung des Standardabsenders verwenden soll.',
+    'Use a comma-separated list for multiple recipients. Prefer the {phone} variable over {phoneNumber} — it produces a full international (E.164) number that works with all SMS providers.' => 'Verwenden Sie eine kommagetrennte Liste für mehrere Empfänger. Verwenden Sie vorzugsweise die Variable {phone} anstelle von {phoneNumber}. Sie liefert eine vollständige internationale Rufnummer im Format E.164, das alle SMS-Anbieter unterstützen.',
     'SMS Manager has paused sending until {time}.' => 'SMS Manager hat den Versand bis {time} pausiert.',
     'SMS sending is paused until this hold is released in SMS Manager.' => 'Der SMS-Versand ist pausiert, bis diese Sperre in SMS Manager aufgehoben wird.',
     'Hold status is unavailable here. Check SMS Manager.' => 'Der Sperrstatus ist hier nicht verfügbar. Überprüfen Sie SMS Manager.',
