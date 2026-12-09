@@ -80,6 +80,10 @@
 		}
 	},
 	"extra": {
+		"branch-alias": {
+			"dev-main": "4.x-dev",
+			"dev-formie-3": "3.x-dev"
+		},
 		"name": "Formie SMS",
 		"handle": "formie-sms",
 		"developer": "LindemannRock",
