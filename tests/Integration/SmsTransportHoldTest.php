@@ -7,6 +7,7 @@ namespace lindemannrock\formiesms\tests\Integration;
 
 use Craft;
 use craft\db\Query;
+use craft\helpers\StringHelper;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\Psr7\Response;
 use lindemannrock\formiesms\integrations\miscellaneous\Sms;
@@ -18,10 +19,13 @@ use lindemannrock\smsmanager\services\ProvidersService;
 use lindemannrock\smsmanager\services\SenderIdsService;
 use lindemannrock\smsmanager\SmsManager;
 use PHPUnit\Framework\Attributes\DataProvider;
+use verbb\formie\elements\Form;
 use verbb\formie\elements\Submission;
+use verbb\formie\events\IntegrationDeliveryEvent;
 use verbb\formie\Formie;
 use verbb\formie\jobs\TriggerIntegration;
 use verbb\formie\models\IntegrationRunContext;
+use verbb\formie\services\DeliveryAttempts;
 use verbb\formie\services\IntegrationRunner;
 use yii\queue\sync\Queue;
 
@@ -194,6 +198,97 @@ final class SmsTransportHoldTest extends TestCase
             self::assertCount(2, $this->smsService->calls);
             self::assertSame(2, TransportIsolation::$interceptedRequests - $this->requestStart);
         }
+    }
+
+    public function testReplayLeavesInterruptedRecipientUnconfirmedAndManualRunSendsToAll(): void
+    {
+        $integration = $this->integration();
+        $integration->name = 'Fixture';
+        $integration->handle = 'fixture';
+        $submission = $this->savedSubmission();
+        $runner = Formie::$plugin->getIntegrationRunner();
+        $execution = StringHelper::UUID();
+        $run = fn() => $runner->runIntegration($integration, $submission, $execution, 'queued');
+
+        // Interrupt at the second recipient's durable start, before provider HTTP.
+        $attempts = Formie::$plugin->getDeliveryAttempts();
+        $interrupt = function(IntegrationDeliveryEvent $event) use ($attempts): void {
+            $row = $attempts->get($event->attemptUid);
+            if ($row['parentUid'] && count($this->requests) === 1) {
+                throw new \RuntimeException('Interrupted before the next fixture handoff.');
+            }
+        };
+        $ok = 'OK,smsid:fixture,mobiles:1';
+        $this->respond([$ok]);
+        $attempts->on(DeliveryAttempts::EVENT_OPERATION_START, $interrupt);
+        try {
+            self::assertFalse($run()->isSuccessful());
+        } finally {
+            $attempts->off(DeliveryAttempts::EVENT_OPERATION_START, $interrupt);
+        }
+        self::assertSame(['+12025550121'], array_column($this->smsService->calls, 'to'));
+
+        $this->respond([$ok]);
+        self::assertSame('sms_outcome_unknown', $run()->code);
+        self::assertSame('sms_outcome_unknown', $run()->code);
+        self::assertSame(['+12025550121', '+12025550123'], array_column($this->smsService->calls, 'to'));
+        self::assertCount(2, $this->requests);
+
+        $this->respond([$ok, $ok, $ok]);
+        self::assertTrue(Formie::$plugin->getIntegrationTriggers()->runManualIntegration($integration, $submission)->isSuccessful());
+        self::assertSame(['+12025550121', '+12025550123', '+12025550121', '+12025550122', '+12025550123'], array_column($this->smsService->calls, 'to'));
+        self::assertCount(5, $this->requests);
+    }
+
+    public function testSameExecutionCanRetryAfterMissingSenderIsCorrected(): void
+    {
+        $integration = $this->integration();
+        $integration->handle = 'fixture';
+        $integration->name = 'Fixture';
+        $integration->senderIdHandle = 'missing-fixture-sender';
+        $submission = $this->savedSubmission();
+        $execution = StringHelper::UUID();
+        $runner = Formie::$plugin->getIntegrationRunner();
+        self::assertFalse($runner->runIntegration($integration, $submission, $execution, 'queued')->isSuccessful());
+        self::assertCount(0, $this->requests);
+
+        $integration->senderIdHandle = $this->mainSender->handle;
+        $this->respond(array_fill(0, 3, 'OK,smsid:fixture,mobiles:1'));
+        self::assertTrue($runner->runIntegration($integration, $submission, $execution, 'queued')->isSuccessful());
+        self::assertCount(3, $this->requests);
+    }
+
+    public function testFreshExecutionAndReplayRespectAnActiveHold(): void
+    {
+        $integration = $this->integration();
+        $integration->recipients = '+12025550121,+12025550121,+12025550122,+12025550123';
+        $integration->handle = 'fixture';
+        $integration->name = 'Fixture';
+        $submission = $this->savedSubmission();
+        $runner = Formie::$plugin->getIntegrationRunner();
+        $execution = StringHelper::UUID();
+        $ok = 'OK,smsid:fixture,mobiles:1';
+        $this->respond([$ok, $ok, 'error,user is inactive']);
+        self::assertFalse($runner->runIntegration($integration, $submission, $execution, 'queued')->isSuccessful());
+        self::assertCount(3, $this->requests);
+        self::assertSame(['+12025550121', '+12025550121', '+12025550122'], array_column($this->smsService->calls, 'to'));
+
+        $this->smsService->calls = [];
+        self::assertFalse($runner->runIntegration($integration, $submission, $execution, 'queued')->isSuccessful());
+        self::assertSame(['+12025550122'], array_column($this->smsService->calls, 'to'));
+        self::assertFalse(Formie::$plugin->getIntegrationTriggers()->runManualIntegration($integration, $submission)->isSuccessful());
+        self::assertSame(['+12025550122', '+12025550121'], array_column($this->smsService->calls, 'to'));
+        self::assertCount(3, $this->requests);
+    }
+
+    private function savedSubmission(): Submission
+    {
+        $form = Form::find()->id($this->seedFormieForm([]))->one();
+        self::assertInstanceOf(Form::class, $form);
+        $submission = new Submission(['title' => 'SMS fixture']);
+        $submission->setForm($form);
+        $this->saveTestElement($submission, false);
+        return $submission;
     }
 
     private function respond(array $bodies): void

@@ -22,6 +22,7 @@ use verbb\formie\base\Integration;
 use verbb\formie\base\Miscellaneous;
 use verbb\formie\elements\Submission;
 use verbb\formie\fields\coercion\PhoneValueCoercer;
+use verbb\formie\Formie;
 use verbb\formie\helpers\RichTextHelper;
 use verbb\formie\helpers\Variables;
 use verbb\formie\models\IntegrationResult;
@@ -434,29 +435,25 @@ class Sms extends Miscellaneous
         // senders work the same as DB-backed ones, and so a misconfigured
         // SMS Manager default surfaces as an explicit failure rather than
         // a silent substitution (sms-manager audit 8.2).
-        $smsService = SmsManager::$plugin->sms;
-
         $allSent = true;
+        $outcomeUnknown = false;
+        $occurrences = [];
         foreach ($recipients as $recipient) {
+            // Preserve intentionally repeated numbers and tolerate a reordered list on retry.
+            $occurrence = $occurrences[$recipient] = ($occurrences[$recipient] ?? 0) + 1;
             try {
-                $result = $smsService->sendWithHandleDetails(
-                    $recipient,
-                    $message,
-                    $senderIdHandle,
-                    $originLanguage,
-                    'formie-sms',
-                    $submission->id,
-                    $submission->siteId,
-                );
+                $result = $this->sendRecipient($submission, $recipient, $occurrence, $message, $senderIdHandle, $originLanguage);
 
-                if (!$result['success']) {
+                if (!$result->isSuccessful()) {
                     $allSent = false;
-                    // SMS Manager owns classification and admission. Stop on the
-                    // first account/transport failure, including a newly created
-                    // hold, without retrying recipients already sent successfully.
-                    if (in_array($result['failureScope'], ['account', 'transport'], true)) {
+                    $outcomeUnknown = $outcomeUnknown || in_array($result->code, ['sms_outcome_unknown', 'transport-uncertain'], true);
+                    if (in_array($result->code, ['sms_hold', 'transport-uncertain'], true)) {
                         Integration::error($this, Craft::t('formie-sms', 'SMS Manager has blocked sending for this account or transport. Remaining recipients were not processed. Check SMS Manager before retrying.'));
                         break;
+                    }
+                    if ($result->code === 'sms_outcome_unknown') {
+                        Craft::warning('SMS handoff outcome unknown for Formie attempt ' . $this->getDeliveryAttemptUid(), __METHOD__);
+                        continue;
                     }
                     $recipient = SmsPrivacyHelper::recipientReference($recipient);
                     Integration::error($this, Craft::t('formie-sms', 'Failed to send SMS to {recipient}', [
@@ -470,7 +467,63 @@ class Sms extends Miscellaneous
             }
         }
 
-        return $this->resultForPayload($allSent);
+        return $outcomeUnknown && $this->getDeliveryAttemptUid() !== null
+            ? IntegrationResult::failed('sms_outcome_unknown')
+            : $this->resultForPayload($allSent);
+    }
+
+    private function sendRecipient(Submission $submission, string $recipient, int $occurrence, string $message, string $sender, string $language): IntegrationResult
+    {
+        $send = static function() use ($submission, $recipient, $message, $sender, $language): IntegrationResult {
+            $result = SmsManager::$plugin->sms->sendWithHandleDetails($recipient, $message, $sender, $language, 'formie-sms', $submission->id, $submission->siteId);
+
+            if ($result['success']) {
+                return IntegrationResult::succeeded();
+            }
+            if (($result['failureCode'] ?? null) === 'transport-uncertain') {
+                return IntegrationResult::failed('transport-uncertain');
+            }
+
+            return IntegrationResult::failed(in_array($result['failureScope'], ['account', 'transport'], true) ? 'sms_hold' : 'sms_failed');
+        };
+
+        $parent = $this->getDeliveryAttemptUid();
+        $context = $this->getDeliveryExecutionContext();
+        if ($parent === null || $context === null) {
+            return $send();
+        }
+
+        // Formie's runner holds the binding mutex for the entire recipient loop.
+        // Its child step is unique to the recipient occurrence in this execution.
+        $attempts = Formie::$plugin->getDeliveryAttempts();
+        $reference = SmsPrivacyHelper::recipientReference($recipient);
+        if ($reference === '[redacted]') {
+            throw new \RuntimeException('Unable to identify SMS recipient for delivery.');
+        }
+        $uid = $attempts->prepare($context, "sms:$reference:$occurrence", [], $parent);
+        $row = $attempts->get($uid);
+        if ($row['status'] === 'sending') {
+            $unknown = IntegrationResult::failed('sms_outcome_unknown');
+            $attempts->completeDirect($uid, $unknown);
+            return $unknown;
+        }
+        if ($row['result']) {
+            $previous = IntegrationResult::fromStorage(Json::decode($row['result']));
+            if (in_array($previous->code, ['sms_outcome_unknown', 'transport-uncertain'], true)) {
+                return IntegrationResult::failed('sms_outcome_unknown');
+            }
+        }
+
+        // execute() persists sending before the call and reuses a confirmed success.
+        return $attempts->execute($uid, function() use ($send): IntegrationResult {
+            try {
+                return $send();
+            } catch (\Throwable $error) {
+                $exception = $error instanceof \Exception ? $error : new \Exception($error->getMessage(), (int)$error->getCode(), $error);
+                Integration::apiError($this, $exception, false);
+                return IntegrationResult::failed('sms_outcome_unknown');
+            }
+        });
     }
 
     /**

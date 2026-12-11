@@ -104,9 +104,9 @@ SMS Manager owns delivery, logs, analytics, and provider holds. With logging and
 
 An ordinary recipient failure does not stop the other recipients. An account- or transport-wide block stops the remaining recipient loop immediately, including when the current failure first creates a hold. Formie SMS reports one translated integration error for that block, without including numbers, credentials, message content, or raw provider responses. Sends completed before the block remain completed.
 
-The integration returns `false` if delivery is incomplete. Formie passes this result through when sending synchronously; its integration job marks a `false` result as failed. The default queue policy allows one attempt. A custom queue retry policy or a manual retry can run the whole submission again and duplicate earlier successful sends. Check SMS Manager's per-message history before retrying.
+Formie records a separate attempt for each recipient before calling SMS Manager. If a worker stops, another worker can resume the same execution. It skips recipients whose handoff succeeded or whose outcome is unknown, then continues with recipients it has yet to attempt. An unconfirmed recipient leaves the integration marked failed.
 
-Formie SMS does not retry, reschedule, release holds, or replay submissions. SMS Manager alone decides which account or transport is blocked and when sending can resume. See [Troubleshooting](../resources/troubleshooting.md#sending-stops-with-an-account-or-transport-block) for recovery checks.
+Choosing **Run integration** on the submission starts a fresh execution for the entire configured list. This can repeat a message to someone already reached. Check the provider’s history before starting a fresh run. SMS Manager checks its current holds on every new send. See [Troubleshooting](../resources/troubleshooting.md#the-worker-stopped-during-a-send).
 
 ## Limitations
 

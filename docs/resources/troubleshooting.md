@@ -42,7 +42,11 @@ When a submission attempts to send, Formie reports that SMS Manager has blocked 
 
 Resolve the underlying account or transport issue through SMS Manager. Formie SMS does not release holds, wait for expiry, reschedule, or retry recipients.
 
-A queued Formie integration is marked failed when `sendPayload()` returns `false`; the default queue policy allows one attempt. Custom automatic retries or a manual retry can replay the entire recipient list, including successful recipients. Do not blindly retry a partially delivered submission. Review the successful sends first and arrange any remaining delivery deliberately.
+## The worker stopped during a send
+
+When the same Formie queue job resumes, it skips each confirmed or interrupted handoff and continues with the remaining recipients. An interrupted handoff has an unknown outcome. If the worker stopped just before calling SMS Manager, that recipient may receive nothing until a fresh run.
+
+Check SMS Manager’s logs and the provider’s history before choosing **Run integration**. That action sends to the full configured list again, subject to active holds. Anyone already reached can receive the message twice. For a job first interrupted before upgrading to this protection, review its history before replaying it because per-recipient attempts were not recorded.
 
 ## Error: "No valid recipients after rendering"
 
