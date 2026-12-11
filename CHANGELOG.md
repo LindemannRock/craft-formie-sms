@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.1](https://github.com/LindemannRock/craft-formie-sms/compare/v4.0.0...v4.0.1) (2026-12-11)
+
+
+### Fixed
+
+* **deps:** require Craft 5.12.6, Base 5.41.1, Formie 4.2.1 and SMS Manager 5.19.1 ([2563127](https://github.com/LindemannRock/craft-formie-sms/commit/2563127d49c5c063a98b6bb78b548637a2b2597d))
+* **sms:** prevent duplicate handoffs when Formie retries an interrupted send ([0e98ee7](https://github.com/LindemannRock/craft-formie-sms/commit/0e98ee7b0027fba479b5bc7372b34a18ee6fe79d))
+
 ## [4.0.0](https://github.com/LindemannRock/craft-formie-sms/compare/v3.12.0...v4.0.0) - 2026-12-09
 
 
