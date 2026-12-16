@@ -4,6 +4,10 @@ Common issues and how to resolve them. Most send problems show up in **SMS Manag
 
 Craft and Formie error logs show a keyed recipient reference for invalid or failed numbers, not the number itself. Match failures with SMS Manager's governed logs. Older Craft/Formie logs may still contain numbers; review their retention and access under your site's logging policy.
 
+## Why are some labels still in English after I select Bokmål?
+
+Check that your account **Language** is Norwegian Bokmål. Changing the formatting locale alone leaves the interface language unchanged. If you use custom translations, check the [Bokmål override path](translations.md) for this plugin. Shared controls use `translations/nb/lindemannrock-base.php`.
+
 ## The SMS integration doesn't appear in Formie
 
 1. **Both plugins installed and enabled?** Formie SMS needs [Formie](https://verbb.io/craft-plugins/formie) *and* [SMS Manager](https://github.com/LindemannRock/craft-sms-manager) installed and enabled under **Settings → Plugins**.
