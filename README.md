@@ -3,7 +3,7 @@
 # Formie SMS Plugin for Craft CMS
 
 [![Latest Version](https://img.shields.io/packagist/v/lindemannrock/craft-formie-sms.svg)](https://packagist.org/packages/lindemannrock/craft-formie-sms)
-[![Craft CMS](https://img.shields.io/badge/Craft%20CMS-5.12.6%2B-orange.svg)](https://craftcms.com/)
+[![Craft CMS](https://img.shields.io/badge/Craft%20CMS-5.12.7%2B-orange.svg)](https://craftcms.com/)
 [![Formie](https://img.shields.io/badge/Formie-4.2.1%2B-purple.svg)](https://verbb.io/craft-plugins/formie)
 [![SMS Manager](https://img.shields.io/badge/SMS%20Manager-5.19.1%2B-green.svg)](https://github.com/LindemannRock/craft-sms-manager)
 [![PHP](https://img.shields.io/badge/PHP-8.2+-blue.svg)](https://php.net/)
@@ -28,11 +28,11 @@ This plugin is in active development and not yet available on the Craft Plugin S
 
 ## Requirements
 
-- Craft CMS 5.12.6 or greater
+- Craft CMS 5.12.7 or greater
 - PHP 8.2 or greater
 - [Formie](https://verbb.io/craft-plugins/formie) 4.2.1+ (required by Composer; install in CP)
 - [SMS Manager](https://github.com/LindemannRock/craft-sms-manager) 5.19.1+ (required by Composer; install in CP)
-- [LindemannRock Plugin Base](https://github.com/LindemannRock/craft-plugin-base) 5.41.1+ (required by Composer)
+- [LindemannRock Plugin Base](https://github.com/LindemannRock/craft-plugin-base) 5.43.0+ (required by Composer)
 
 ## Installation
 
