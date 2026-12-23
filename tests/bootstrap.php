@@ -20,6 +20,14 @@ function craft_modify_app_config(array &$config, string $appType): void
     if ($appType !== 'console') {
         throw new \RuntimeException('Formie SMS tests require the console application.');
     }
+    // Base installs its test cache after Craft boots. Keep startup cold and
+    // prevent unrelated Servd token lookups before the provider fixtures run.
+    $config['components']['cache'] = ['class' => \yii\caching\ArrayCache::class];
+    $general = $config['components']['config']->getGeneral();
+    if ($general->disabledPlugins !== '*') {
+        $general->disabledPlugins(array_merge((array)$general->disabledPlugins, ['servd-asset-storage']));
+    }
+
     $config['components']['queue']['class'] = \lindemannrock\formiesms\tests\Support\IsolatedQueue::class;
     $config['components']['queue']['proxyQueue'] = null;
 }
