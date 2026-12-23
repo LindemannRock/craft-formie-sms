@@ -62,7 +62,9 @@
 			"@test"
 		],
 		"quality-gate:local": "@quality-gate",
+		"check-php-diagnostics": "@php scripts/check-php-diagnostics.php",
 		"quality-gate": [
+			"@check-php-diagnostics",
 			"composer --no-plugins validate --no-check-publish",
 			"bash scripts/check-platform",
 			"bash scripts/check-audit",
