@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
+# The workspace uses its configured DDEV runtime for read-only static checks.
 set -euo pipefail
 
-package_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$package_root"
+package_root="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+workspace_root="$(CDPATH= cd -- "$package_root/../.." && pwd -P)"
 
-if [[ -f ../../bootstrap.php && -d ../../vendor ]]; then
+if [[ "$package_root" == "$workspace_root/plugins/formie-sms" && -f "$workspace_root/.ddev/config.yaml" ]]; then
+    cd "$workspace_root"
     if ! command -v ddev >/dev/null 2>&1; then
         echo 'DDEV is required for the workspace pre-commit check.' >&2
-        exit 1
+        exit 127
     fi
-    ddev exec 'cd plugins/formie-sms && composer ci'
-else
-    composer check-platform-reqs
-    composer ci
+    exec ddev exec 'cd plugins/formie-sms && composer ci'
 fi
+
+cd "$package_root"
+composer check-platform-reqs
+composer check-quality-platform
+composer ci

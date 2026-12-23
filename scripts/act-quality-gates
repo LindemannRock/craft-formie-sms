@@ -9,18 +9,23 @@ if [[ "$(grep -c 'run: composer quality-gate' "$workflow")" != 1 ]]; then
     echo 'CI must run composer quality-gate exactly once.' >&2
     exit 1
 fi
-if grep -Eq 'safe\.directory[[:space:]]+\*' "$workflow"; then
+if grep -Eq "safe\\.directory[[:space:]]+['\"]?\\*" "$workflow"; then
     echo 'Wildcard Git trust is not allowed.' >&2
     exit 1
 fi
-if grep -q 'container:' "$workflow"; then
-    checkout_line="$(grep -n 'actions/checkout@' "$workflow" | head -1 | cut -d: -f1)"
-    trust_line="$(grep -n 'safe.directory "\$GITHUB_WORKSPACE"' "$workflow" | head -1 | cut -d: -f1)"
-    gate_line="$(grep -n 'run: composer quality-gate' "$workflow" | head -1 | cut -d: -f1)"
-    if [[ -z "$checkout_line" || -z "$trust_line" || "$checkout_line" -ge "$trust_line" || "$trust_line" -ge "$gate_line" ]]; then
-        echo 'CI must trust its exact checkout after checkout and before the gate.' >&2
-        exit 1
-    fi
+trust_pattern='^[[:space:]]*run:[[:space:]]+git config --global --add safe\.directory "\$GITHUB_WORKSPACE"[[:space:]]*$'
+safe_directory_count="$(grep -c 'safe[.]directory' "$workflow" || true)"
+exact_trust_count="$(grep -Ec "$trust_pattern" "$workflow" || true)"
+if [[ "$safe_directory_count" != 1 || "$exact_trust_count" != 1 ]]; then
+    echo 'CI must trust exactly $GITHUB_WORKSPACE once with one safe.directory command.' >&2
+    exit 1
+fi
+checkout_line="$(grep -n 'actions/checkout@' "$workflow" | head -1 | cut -d: -f1 || true)"
+trust_line="$(grep -En "$trust_pattern" "$workflow" | head -1 | cut -d: -f1 || true)"
+gate_line="$(grep -n 'run: composer quality-gate' "$workflow" | head -1 | cut -d: -f1 || true)"
+if [[ -z "$checkout_line" || -z "$trust_line" || "$checkout_line" -ge "$trust_line" || "$trust_line" -ge "$gate_line" ]]; then
+    echo 'CI must trust its exact checkout after checkout and before the gate.' >&2
+    exit 1
 fi
 
 act push -W "$workflow" -j quality-gates \

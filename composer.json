@@ -52,6 +52,7 @@
 		"check-cs": "ecs check --ansi",
 		"fix-cs": "ecs check --fix --ansi",
 		"test": "phpunit --colors=always",
+		"check-quality-platform": "phpstan analyse --no-progress --level=5 .githooks/quality-platform.php",
 		"ci": [
 			"@phpstan",
 			"@check-cs"
@@ -60,6 +61,7 @@
 			"@ci",
 			"@test"
 		],
+		"quality-gate:local": "@quality-gate",
 		"quality-gate": [
 			"composer --no-plugins validate --no-check-publish",
 			"bash scripts/check-platform",
