@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+plugin_list="$(php craft plugin/list)"
 for handle in formie sms-manager; do
-  if ! php craft plugin/list | grep -Eq "[[:space:]]${handle}[[:space:]].*[[:space:]]Yes[[:space:]]+Yes"; then
+  if ! grep -Eq "[[:space:]]${handle}[[:space:]].*[[:space:]]Yes[[:space:]]+Yes" <<<"$plugin_list"; then
     php craft plugin/install "$handle"
   fi
 done
