@@ -32,7 +32,7 @@ This plugin is in active development and not yet available on the Craft Plugin S
 - PHP 8.2 or greater
 - [Formie](https://verbb.io/craft-plugins/formie) 4.7.0+ (required by Composer; install in CP)
 - [SMS Manager](https://github.com/LindemannRock/craft-sms-manager) 5.19.1+ (required by Composer; install in CP)
-- [LindemannRock Plugin Base](https://github.com/LindemannRock/craft-plugin-base) 5.43.0+ (required by Composer)
+- [LindemannRock Plugin Base](https://github.com/LindemannRock/craft-plugin-base) 5.44.0+ (required by Composer)
 
 ## Installation
 
