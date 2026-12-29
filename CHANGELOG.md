@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.0.2](https://github.com/LindemannRock/craft-formie-sms/compare/v4.0.1...v4.0.2) - 2026-12-29
+
+
+### Fixed
+
+* **cp:** display Norwegian Bokmål for Craft accounts ([3eafc7f](https://github.com/LindemannRock/craft-formie-sms/commit/3eafc7f5474364a5e9cca625a2aa3e49fc4bc3f5))
+* **deps:** require Base 5.44.0 ([ed22b0a](https://github.com/LindemannRock/craft-formie-sms/commit/ed22b0a0f3b6906f3ba91bc408625377a107bd60))
+* **deps:** require Craft 5.12.7 ([6f30b00](https://github.com/LindemannRock/craft-formie-sms/commit/6f30b007f2b96f59a40ed47d6890809462c389b3))
+* **deps:** require Formie 4.7.0 ([dda43b9](https://github.com/LindemannRock/craft-formie-sms/commit/dda43b94a5507b9772dba4e3a31ae31a137b2326))
+* **deps:** require SMS Manager 5.19.2 ([8953ce9](https://github.com/LindemannRock/craft-formie-sms/commit/8953ce9495ac91325a6976551eea20ca05c45226))
+
 ## [4.0.1](https://github.com/LindemannRock/craft-formie-sms/compare/v4.0.0...v4.0.1) - 2026-12-11
 
 
